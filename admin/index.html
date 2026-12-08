@@ -270,6 +270,36 @@ input::placeholder,textarea::placeholder{color:var(--ink);opacity:1;font-weight:
   .save .btn{flex:none;padding:10px 12px;font-size:14px}
   .btn .lg{display:none}.btn .sm{display:inline}
 }
+
+/* ===== tout sur un écran, sans défiler : une partie à la fois, la page à la hauteur de l'écran (barre du haut et barre d'enregistrement comprises) ===== */
+body:has(#app:not([hidden])){height:100dvh;overflow:hidden}
+.page{height:calc(100dvh - var(--toph,72px) - 66px);padding-top:14px!important;padding-bottom:14px!important;align-items:stretch;gap:20px}
+.side{position:static;min-height:0;overflow:auto;scrollbar-width:none}
+.side h2{font-size:21px;margin:0 0 2px}.side .state{margin:0 0 8px}
+.side nav a{padding:6px 12px;font-size:14.5px}
+.side .help{margin-top:10px;padding:10px 12px;font-size:12.5px}
+.side .reset{margin-top:10px}
+main#form{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:20px}
+#form>section.sec{display:none;margin:0;padding:18px 22px}
+#form>section.sec.on{display:block;min-height:100%}
+section.sec>h3{font-size:20px;margin:0 0 12px;padding-bottom:10px}
+.f{margin:0 0 12px}.f>label,.f>.lab{margin-bottom:5px;font-size:13.5px}
+input[type=text],input[type=number],input[type=url],input[type=email],input[type=tel],select{padding:8px 12px}
+textarea{padding:8px 12px;min-height:56px}
+fieldset{padding:12px 14px 2px;margin:0 0 12px}
+.list>.items{gap:6px}
+.card>summary{padding:8px 0}
+.card[open]>summary{margin-bottom:10px}
+.ph,.ph .im,.addph{width:112px}.ph .im,.addph{height:112px}
+.pv{position:static;min-height:0;overflow:auto;scrollbar-width:none}
+.save .in{padding:9px 20px}
+.btn{padding:10px 18px}
+@media(max-width:860px){
+  .page{height:calc(100dvh - var(--toph,60px) - 60px);grid-template-rows:auto auto minmax(0,1fr);padding:8px 10px!important;row-gap:8px}
+  .side{overflow:visible}
+  main#form{border-radius:16px}
+  #form>section.sec{padding:12px 12px}
+}
 </style>
 </head>
 <body>
@@ -419,7 +449,7 @@ function openDoc(d,retour){state.doc=d;var rs=document.documentElement.style;if(
   api(d.api,d.read).then(function(j){state.data=j.contenu;state.orig=j.original;state.modifie=!!j.modifie;if(j.icones)state.icons=j.icones;state.saved=JSON.stringify(j.contenu);render();status();if(retour)allerSection()}).catch(function(e){$("form").innerHTML='<div class="loading">'+esc(e.message)+"</div>"})}
 
 /* après un rafraîchissement, revient à la partie qui était affichée (#s3…), une fois le formulaire chargé */
-function allerSection(){var h=location.hash;if(!/^#s[\w-]+$/.test(h))return;var s=document.getElementById(h.slice(1));if(s)s.scrollIntoView()}
+function allerSection(){var h=location.hash;if(!/^#s[\w-]+$/.test(h))return;montrerSec(h.slice(1))}
 function dirty(){return state.data&&JSON.stringify(state.data)!==state.saved}
 function status(msg,kind){var m=$("msg");m.className="msg"+(kind?" "+kind:dirty()?" dirty":"");
   m.querySelector("span").textContent=msg||(dirty()?"Modifications non enregistrées":"À jour, en ligne");
@@ -482,7 +512,14 @@ function render(){
     if(rest.length){var sec=el("section","sec");sec.id="sx";sec.appendChild(el("h3","","Autres réglages"));rest.forEach(function(k){sec.appendChild(field(c,k,k))});F.appendChild(sec);var a=el("a","",navIc("Autres réglages")+"<span>Autres réglages</span>");a.href="#sx";nav.appendChild(a)}}
   spy();
 }
-function spy(){var as=[].slice.call($("snav").children);as.forEach(function(a){a.classList.remove("on")});if(as[0])as[0].classList.add("on");navCur()}
+/* une partie à la fois (le menu de gauche sert d'onglets) : toute la page tient à l'écran, sans défiler */
+var SEC={doc:"",id:""};
+function montrerSec(id){var secs=[].slice.call(document.querySelectorAll("#form>section.sec"));if(!secs.length)return;
+  if(!id||!document.getElementById(id))id=secs[0].id;SEC.id=id;SEC.doc=state.doc&&state.doc.id;
+  secs.forEach(function(x){x.classList.toggle("on",x.id===id)});
+  [].forEach.call($("snav").children,function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+id)});navCur();
+  var f=$("form");if(f)f.scrollTop=0}
+function spy(){montrerSec(state.doc&&SEC.doc===state.doc.id?SEC.id:"")}
 /* menu compact (téléphone) : affiche la partie en cours, ouvre la liste de toutes les parties */
 function navCur(){var a=$("snav").querySelector("a.on");$("snavcur").innerHTML=a?a.innerHTML:""}
 function navOpen(on){$("snavw").classList.toggle("open",on);$("snavbtn").setAttribute("aria-expanded",on)}
@@ -490,7 +527,7 @@ $("snavbtn").addEventListener("click",function(){navOpen(!$("snavw").classList.c
 $("snavp").addEventListener("click",function(e){if(e.target.closest("a,.reset"))navOpen(false)});
 document.addEventListener("click",function(e){if(!e.target.closest("#snavw"))navOpen(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")navOpen(false)});
-window.addEventListener("scroll",function(){var as=[].slice.call($("snav").children),cur=null;as.forEach(function(a){var s=document.querySelector(a.getAttribute("href"));if(s&&s.getBoundingClientRect().top<140)cur=a});as.forEach(function(a){a.classList.toggle("on",a===(cur||as[0]))});navCur()},{passive:true});
+window.addEventListener("scroll",function(){if(document.querySelector("#form>section.sec"))return;var as=[].slice.call($("snav").children),cur=null;as.forEach(function(a){var s=document.querySelector(a.getAttribute("href"));if(s&&s.getBoundingClientRect().top<140)cur=a});as.forEach(function(a){a.classList.toggle("on",a===(cur||as[0]))});navCur()},{passive:true});
 
 function changed(){status()}
 
@@ -529,7 +566,7 @@ function pvGo(v){if(!pvOn()||!v||v===PV.view)return;PV.view=v;try{sessionStorage
   PV.last=""}
 function pvSecOf(n){var s=n&&n.closest&&n.closest("section.sec");if(!s)return null;var h=s.querySelector("h3");return h?PV_VIEW[h.textContent]:null}
 $("form").addEventListener("focusin",function(e){var v=pvSecOf(e.target);if(v)pvGo(v)});
-$("snav").addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;var v=PV_VIEW[a.textContent];if(v)pvGo(v)});
+$("snav").addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;e.preventDefault();montrerSec(a.getAttribute("href").slice(1));var v=PV_VIEW[a.textContent];if(v)pvGo(v)});
 $("pvl").addEventListener("click",function(e){var b=e.target.closest("[data-pvl]");if(!b)return;PV.lang=b.dataset.pvl;[].forEach.call($("pvl").children,function(x){x.setAttribute("aria-pressed",x===b)});pvRender(true)});
 $("pvbtn").addEventListener("click",function(){$("pv").classList.add("open");pvRender(true)});
 $("pvx").addEventListener("click",function(){$("pv").classList.remove("open")});
