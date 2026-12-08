@@ -343,7 +343,7 @@ strong{font-weight:700}
 .host,.gift{border-radius:28px;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
 .host:hover,.gift:hover{transform:translateY(-4px);box-shadow:0 22px 48px -22px rgba(0,0,0,.3)}
 .av{transition:transform .5s var(--spring)}
-.host:hover .av{transform:rotate(-4deg) scale(1.04)}
+.host:hover .av{transform:scale(1.04)}
 .gi{border-radius:50%;animation:float 4s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-6px) rotate(-6deg)}}
 
