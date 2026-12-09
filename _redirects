@@ -12,8 +12,8 @@
 
 # Agenda de Catherine : hébergé sur titelive.me (fonctions, clés, publication Instagram),
 # servi ici pour rester dans l'univers des Suites
-# /agenda sans « / » final : on redirige vers /agenda/, sinon les liens relatifs de la page (photos, flyer.html…) visent la racine du site
-/agenda      /agenda/                           301!
+# Ne PAS rediriger /agenda vers /agenda/ : l'hébergeur traite les deux pareil et ça boucle (« trop de redirections », déc. 2026)
+/agenda      https://titelive.me/agenda/        200!
 /agenda/*    https://titelive.me/agenda/:splat  200!
 
 # www -> domaine nu
